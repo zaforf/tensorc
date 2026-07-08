@@ -1,32 +1,9 @@
 import numpy as np
-from enum import Enum
-from dataclasses import dataclass
-
-class Ops(Enum):
-    ADD = ("+", 2)
-    SUB = ("-", 2)
-    MUL = ("*", 2)
-    DIV = ("/", 2)
-    RELU = ("relu", 1)
-
-    @property
-    def arity(self):
-        return self.value[1]
-
-class Node: pass
-
-@dataclass(frozen=True, slots=True)
-class Input(Node):
-    data: np.ndarray
-
-@dataclass(frozen=True, slots=True)
-class Literal(Node):
-    value: float
-
-@dataclass(frozen=True, slots=True)
-class Apply(Node):
-    op: Ops
-    args: tuple[Node, ...]
+from node import Input, Literal, Apply
+from ops import Ops
+from lower import lower
+from codegen_c import emit_kernel
+from runtime import run_c_kernel
 
 def as_node(x):
     if isinstance(x, Tensor):
@@ -35,8 +12,6 @@ def as_node(x):
         return Literal(float(x))
     else:
         raise TypeError(f"unsupported operand type: {type(x).__name__}")
-
-from lower import lower
 
 class Tensor:
     def __init__(self, data):
@@ -67,8 +42,10 @@ class Tensor:
     def __truediv__(self, other): return Tensor.apply(Ops.DIV, self, other)
     def __rtruediv__(self, other): return Tensor.apply(Ops.DIV, other, self)
 
-    def lower(self):
-        return lower(self)
+    def numpy(self):
+        expr, inputs, n = lower(self)
+        src = emit_kernel(expr, inputs)
+        return run_c_kernel(src, inputs, n)
 
 def relu(x):
     return Tensor.apply(Ops.RELU, x)
@@ -77,6 +54,7 @@ if __name__ == "__main__":
     a = Tensor(np.array([1.0, 2.0, 3.0], dtype=np.float32))
     b = Tensor(np.array([4.0, 5.0, 6.0], dtype=np.float32))
 
-    c = relu(2 - a) * b
+    c = relu(3.5 - a) * b
 
-    print(c)
+    o = c.numpy()
+    print(o)

@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from tensor import Ops
+from ops import Ops
 
 class Expr: pass
 
@@ -16,3 +16,4 @@ class IRLiteral(Expr):
 class IRApply(Expr):
     op: Ops
     args: tuple[Expr, ...]
+4
