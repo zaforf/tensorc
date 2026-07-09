@@ -16,4 +16,3 @@ class IRLiteral(Expr):
 class IRApply(Expr):
     op: Ops
     args: tuple[Expr, ...]
-4
