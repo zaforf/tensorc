@@ -7,6 +7,14 @@ from tensor import Tensor, relu
     ([-1.0, 0.0, 4.0], [2.0, -3.0, 0.0]),
     ([1e5, 2e5, 3e5], [0.5, 0.5, 0.5]),
     ([0.001, 0.002], [10.0, 20.0]),
+    (
+        [[1.0, 2.0, 3.0], [-1.0, 0.0, 4.0]],
+        [[4.0, 5.0, 6.0], [2.0, -3.0, 0.5]],
+    ),
+    (
+        [[1.0, -2.0], [0.0, 3.0], [4.0, -5.0]],
+        [[0.5, 2.0], [-3.0, 4.0], [1.5, -0.25]],
+    ),
 ])
 def test_correctness_vs_numpy(x_data, y_data):
     x_np = np.array(x_data, dtype=np.float32)
@@ -14,9 +22,32 @@ def test_correctness_vs_numpy(x_data, y_data):
     a = Tensor(x_np)
     b = Tensor(y_np)
 
-    c = relu(3.5 - a) * b
-    expected = np.maximum(0.0, 3.5 - x_np) * y_np
-    np.testing.assert_allclose(c.numpy(), expected, rtol=1e-5, atol=1e-5)
+    res = relu(3.5 - a) * b + 2
+    expected = np.maximum(0.0, 3.5 - x_np) * y_np + 2.0
+    out = res.numpy()
+
+    assert out.shape == x_np.shape
+    np.testing.assert_allclose(out, expected, rtol=1e-5, atol=1e-5)
+
+@pytest.mark.parametrize("x_shape, y_shape", [
+    ((2, 3), (3,)),
+    ((2, 3), (2, 1)),
+    ((2, 3, 4), (3, 1)),
+    ((2, 3, 4), (1, 3, 1)),
+    ((2, 3, 4), (1, 1, 1)),
+])
+def test_broadcast_correctness_vs_numpy(x_shape, y_shape):
+    x_np = np.arange(np.prod(x_shape), dtype=np.float32).reshape(x_shape)
+    y_np = np.arange(np.prod(y_shape), dtype=np.float32).reshape(y_shape) + 1.0
+    a = Tensor(x_np)
+    b = Tensor(y_np)
+
+    res = relu(a + b * 2 - 5)
+    expected = np.maximum(0.0, x_np + y_np * 2.0 - 5.0)
+    out = res.numpy()
+
+    assert out.shape == expected.shape
+    np.testing.assert_allclose(out, expected, rtol=1e-5, atol=1e-5)
 
 def test_scalar_ops():
     x_np = np.array([1.0, 2.0, 3.0], dtype=np.float32)
@@ -34,9 +65,14 @@ def test_repeated_input():
     res = x + x
     np.testing.assert_allclose(res.numpy(), x_np + x_np, rtol=1e-5)
 
-def test_length_mismatch_error():
-    a = Tensor(np.array([1.0, 2.0, 3.0], dtype=np.float32))
-    b = Tensor(np.array([4.0, 5.0], dtype=np.float32))
+@pytest.mark.parametrize("left_shape, right_shape", [
+    ((3,), (2,)),
+    ((2, 3), (3, 2)),
+    ((2, 2, 3), (4, 1, 3))
+])
+def test_shape_mismatch_error(left_shape, right_shape):
+    a = Tensor(np.ones(left_shape, dtype=np.float32))
+    b = Tensor(np.ones(right_shape, dtype=np.float32))
 
     with pytest.raises(ValueError):
         res = a + b

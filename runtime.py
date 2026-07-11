@@ -16,14 +16,14 @@ def compile_or_load(src, cache_dir=".kernel_cache"):
         subprocess.run(["clang", "-O3", "-dynamiclib", "-fPIC", kernel_path, "-o", lib_path], check=True)
     return ctypes.CDLL(lib_path)
 
-def run_c_kernel(src, inputs, n):
+def run_c_kernel(src, inputs, shape):
     lib = compile_or_load(src)
     fn = lib.kernel
     float_ptr = ctypes.POINTER(ctypes.c_float)
     fn.argtypes = [float_ptr] + [float_ptr] * len(inputs) + [ctypes.c_int]
     fn.restype = None
     
-    out = np.empty(n, dtype=np.float32)
+    out = np.empty(shape, dtype=np.float32)
     contiguous_inputs = [np.ascontiguousarray(x, dtype=np.float32) for x in inputs.values()]
     args = [
         out.ctypes.data_as(float_ptr),

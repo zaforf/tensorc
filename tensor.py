@@ -43,18 +43,17 @@ class Tensor:
     def __rtruediv__(self, other): return Tensor.apply(Ops.DIV, other, self)
 
     def numpy(self):
-        expr, inputs, n = lower(self)
+        expr, inputs, shape = lower(self)
         src = emit_kernel(expr, inputs)
-        return run_c_kernel(src, inputs, n)
+        return run_c_kernel(src, inputs, shape)
 
 def relu(x):
     return Tensor.apply(Ops.RELU, x)
 
 if __name__ == "__main__":
-    a = Tensor(np.array([1.0, 2.0, 3.0], dtype=np.float32))
-    b = Tensor(np.array([4.0, 5.0, 6.0], dtype=np.float32))
+    a = Tensor(np.array([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]], dtype=np.float32))
+    b = Tensor(np.array([4.0, 5.0], dtype=np.float32))
 
-    c = relu(3.5 - a) * b
-
+    c = a + b
     o = c.numpy()
     print(o)
