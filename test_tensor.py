@@ -49,6 +49,53 @@ def test_broadcast_correctness_vs_numpy(x_shape, y_shape):
     assert out.shape == expected.shape
     np.testing.assert_allclose(out, expected, rtol=1e-5, atol=1e-5)
 
+@pytest.mark.parametrize("shape, axis", [
+    ((3, 2), 0),
+    ((3, 2), 1),
+    ((2, 3, 4), 1),
+])
+def test_sum_axis_correctness_vs_numpy(shape, axis):
+    x_np = np.arange(np.prod(shape), dtype=np.float32).reshape(shape)
+    x = Tensor(x_np)
+
+    out = x.sum(axis=axis).numpy()
+    expected = x_np.sum(axis=axis)
+
+    assert out.shape == expected.shape
+    np.testing.assert_allclose(out, expected, rtol=1e-5, atol=1e-5)
+
+def test_sum_composes_with_elementwise_ops():
+    x_np = np.arange(6, dtype=np.float32).reshape(3, 2)
+    x = Tensor(x_np)
+
+    out = relu(x.sum(axis=1) * 2 - 5).numpy()
+    expected = np.maximum(0.0, x_np.sum(axis=1) * 2.0 - 5.0)
+
+    assert out.shape == expected.shape
+    np.testing.assert_allclose(out, expected, rtol=1e-5, atol=1e-5)
+
+def test_sum_of_broadcast_expression_vs_numpy():
+    x_np = np.arange(3, dtype=np.float32).reshape(3, 1)
+    y_np = np.arange(2, dtype=np.float32).reshape(1, 2) + 10.0
+    x = Tensor(x_np)
+    y = Tensor(y_np)
+
+    out = (x + y).sum(axis=1).numpy()
+    expected = (x_np + y_np).sum(axis=1)
+
+    assert out.shape == expected.shape
+    np.testing.assert_allclose(out, expected, rtol=1e-5, atol=1e-5)
+
+def test_nested_sum_correctness_vs_numpy():
+    x_np = np.arange(24, dtype=np.float32).reshape(2, 3, 4)
+    x = Tensor(x_np)
+
+    out = x.sum(axis=2).sum(axis=1).numpy()
+    expected = x_np.sum(axis=2).sum(axis=1)
+
+    assert out.shape == expected.shape
+    np.testing.assert_allclose(out, expected, rtol=1e-5, atol=1e-5)
+
 def test_scalar_ops():
     x_np = np.array([1.0, 2.0, 3.0], dtype=np.float32)
     x = Tensor(x_np)

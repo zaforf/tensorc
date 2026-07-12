@@ -16,3 +16,15 @@ class IRLiteral(Expr):
 class IRApply(Expr):
     op: Ops
     args: tuple[Expr, ...]
+
+@dataclass(frozen=True, slots=True)
+class IRReduce(Expr):
+    op: Ops
+    arg: Expr
+    reduce_var: str
+    reduce_size: int
+    result_var: str
+    result_index: str
+    index_var: str
+    index_expr: str
+    accumulator: str

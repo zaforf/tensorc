@@ -16,3 +16,9 @@ class Literal(Node):
 class Apply(Node):
     op: Ops
     args: tuple[Node, ...]
+
+@dataclass(frozen=True, slots=True)
+class Reduce(Node):
+    op: Ops
+    arg: Node
+    axis: int

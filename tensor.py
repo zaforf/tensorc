@@ -1,5 +1,5 @@
 import numpy as np
-from node import Input, Literal, Apply
+from node import Input, Literal, Apply, Reduce
 from ops import Ops
 from lower import lower
 from codegen_c import emit_kernel
@@ -42,6 +42,9 @@ class Tensor:
     def __truediv__(self, other): return Tensor.apply(Ops.DIV, self, other)
     def __rtruediv__(self, other): return Tensor.apply(Ops.DIV, other, self)
 
+    def sum(self, axis: int):
+        return Tensor._from_node(Reduce(Ops.SUM, self.node, axis))
+
     def numpy(self):
         expr, inputs, shape = lower(self)
         src = emit_kernel(expr, inputs)
@@ -51,9 +54,8 @@ def relu(x):
     return Tensor.apply(Ops.RELU, x)
 
 if __name__ == "__main__":
+    # (3, 2)
     a = Tensor(np.array([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]], dtype=np.float32))
-    b = Tensor(np.array([4.0, 5.0], dtype=np.float32))
-
-    c = a + b
-    o = c.numpy()
-    print(o)
+    # (2, )
+    b = a.sum(axis=1) + 2
+    print(b.numpy())
